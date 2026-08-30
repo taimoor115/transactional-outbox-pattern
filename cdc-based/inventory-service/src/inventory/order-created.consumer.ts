@@ -48,6 +48,8 @@ export class OrderCreatedConsumer implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   async onModuleInit() {
+    await this.ensureTopicExists();
+
     this.consumer = this.kafka.consumer({ groupId: GROUP_ID });
     await this.consumer.connect();
 
@@ -79,6 +81,40 @@ export class OrderCreatedConsumer implements OnModuleInit, OnModuleDestroy {
     });
 
     this.logger.log(`Subscribed to ${TOPIC} as group "${GROUP_ID}"`);
+  }
+
+  /**
+   * Create the topic if it does not exist yet.
+   *
+   * Why this is needed: the topic is normally created by Debezium when it
+   * publishes the FIRST message. But this service usually starts before any
+   * order has been placed — and kafkajs throws UNKNOWN_TOPIC_OR_PARTITION and
+   * kills the process if you subscribe to a topic that does not exist.
+   *
+   * `createTopics` is idempotent: it returns false if the topic is already
+   * there. `waitForLeaders` blocks until a partition leader is elected, so the
+   * subscribe below cannot race it.
+   *
+   * A production system would create topics deliberately (Terraform, a CLI
+   * step) rather than letting services do it, but for a demo this removes a
+   * confusing startup ordering trap.
+   */
+  private async ensureTopicExists() {
+    const admin = this.kafka.admin();
+    try {
+      await admin.connect();
+      const created = await admin.createTopics({
+        topics: [{ topic: TOPIC, numPartitions: 1, replicationFactor: 1 }],
+        waitForLeaders: true,
+      });
+      if (created) {
+        this.logger.log(
+          `Topic ${TOPIC} did not exist yet — created it so we can subscribe before the first order.`,
+        );
+      }
+    } finally {
+      await admin.disconnect();
+    }
   }
 
   /**

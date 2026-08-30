@@ -305,8 +305,18 @@ pnpm start:dev
 It prints `Swagger UI: http://localhost:3001/api`, seeds the three SKUs, and
 logs `Subscribed to outbox.event.order as group "inventory-service"`.
 
-At this point it will sit there consuming nothing, because no connector exists
-yet. That is the next step.
+At this point it sits there consuming nothing, because no connector exists yet.
+That is the next step.
+
+> **Why the consumer creates the topic itself.** Normally Debezium creates
+> `outbox.event.order` when it publishes the first message — but this service
+> starts *before* any order exists, and kafkajs **crashes** with
+> `UNKNOWN_TOPIC_OR_PARTITION` if you subscribe to a topic that is not there.
+> So `ensureTopicExists()` in
+> [order-created.consumer.ts](inventory-service/src/inventory/order-created.consumer.ts)
+> calls the admin API first. It is idempotent, and `waitForLeaders: true` stops
+> the subscribe from racing the leader election. Real systems create topics
+> deliberately instead of letting services do it.
 
 ---
 
@@ -620,6 +630,8 @@ This is a teaching demo, not production code.
 | Message value is a **string** of JSON, not an object | `transforms.outbox.table.expand.json.payload` is missing or the `payload` column is `text` rather than `jsonb`. |
 | Consumer sees nothing, no errors | Wrong broker address. From your host it must be `localhost:9092`, never `kafka:29092`. |
 | `There is no leader for this topic-partition` on first start | Kafka was still electing. kafkajs retries; wait a few seconds. |
+| `KafkaJSProtocolError: This server does not host this topic-partition` (`UNKNOWN_TOPIC_OR_PARTITION`) and the process exits | The topic did not exist when the consumer subscribed. `ensureTopicExists()` now creates it at boot — make sure you are on the current code. If it still happens, Kafka is not reachable at all: check `KAFKA_BROKERS=localhost:9092` in `.env` and that `cdc-kafka` is `(healthy)`. |
+| `TimeoutNegativeWarning: -17880... is a negative number` | Harmless kafkajs-on-Node-24 warning about an internal timer. Ignore it. |
 | `replication slot "order_outbox_slot" already exists` | Left over from a previous connector. `select pg_drop_replication_slot('order_outbox_slot');` |
 | `relation "orders" does not exist` | Migrations not applied — `pnpm db:generate && pnpm db:migrate`. |
 | Boot error about `DATABASE_URL` / `KAFKA_BROKERS` | `getOrThrow` failed — you did not `cp .env.example .env`. |
