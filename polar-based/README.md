@@ -5,9 +5,9 @@ pattern**, using **PostgreSQL** (via Drizzle ORM) as the outbox store and
 **Apache Pulsar** as the message broker.
 
 > Folder name note: the directory is spelled `polar-based`, but it is
-> **Pulsar**-based (Apache Pulsar). The sibling `cdc-based/` folder is currently
-> empty and is reserved for a Change-Data-Capture (Debezium-style) variant of
-> the same demo.
+> **Pulsar**-based (Apache Pulsar). The sibling [`cdc-based/`](../cdc-based/README.md)
+> folder implements the same demo the Change-Data-Capture way, with Debezium and
+> Kafka. See the [root README](../README.md) for a side-by-side comparison.
 
 ---
 
@@ -351,8 +351,10 @@ unfinished and form the natural backlog for whoever picks this up:
 8. **No graceful shutdown.** The Pulsar client, producers and consumer are never
    closed. Implement `OnModuleDestroy` and call `app.enableShutdownHooks()`.
 9. **No `.env.example`** — see §5 step 2 for the contents to commit.
-10. **`cdc-based/` is empty** — the CDC/Debezium counterpart to this demo has not
-    been written.
+10. ~~**`cdc-based/` is empty**~~ — **done.** The CDC/Debezium counterpart now
+    lives in [`../cdc-based`](../cdc-based/README.md): the same order flow with
+    Debezium tailing the Postgres WAL into Kafka instead of a poller. Reading
+    the two together shows exactly which parts of this folder CDC removes.
 
 ---
 
