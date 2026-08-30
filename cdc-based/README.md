@@ -211,6 +211,18 @@ Debezium Outbox Event Router configuration.
 Everything below is run **by you**, in order. All paths are relative to
 `cdc-based/`.
 
+> ⚠️ **On Windows PowerShell**, the blocks below are written for bash. Two
+> things do not carry over:
+>
+> | bash | Windows PowerShell 5.1 |
+> |---|---|
+> | `a && b` | `a; if ($?) { b }` — or just run the two commands on separate lines |
+> | `cp .env.example .env` | `Copy-Item .env.example .env` (`cp` is an alias, so it also works) |
+> | `curl ...` | `curl.exe ...` — plain `curl` is an alias for `Invoke-WebRequest`, which does **not** understand `-X`, `-H` or `--data @file` |
+>
+> Everything else — `docker`, `pnpm`, `docker exec` — is identical. Git Bash or
+> WSL runs the blocks verbatim if you prefer.
+
 ---
 
 ### 5.1 — Start the infrastructure
